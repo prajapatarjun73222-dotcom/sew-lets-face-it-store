@@ -13,16 +13,30 @@ export function HeartStitch({ className = 'size-5' }) {
   );
 }
 
-export default function Logo({ className = '', onClick }) {
+export default function Logo({ className = '', onClick, showCredit = true }) {
+  const alignClass = className.includes('items-') ? '' : 'items-center';
+
   return (
-    <Link
-      to="/"
-      onClick={onClick}
-      className={`inline-flex items-center gap-1.5 font-script leading-none whitespace-nowrap text-charcoal ${className}`}
-      aria-label="Sew Lets Face It - home"
-    >
-      <span className="text-[1.9rem] sm:text-[2.1rem]">Sew Lets Face It</span>
-      <HeartStitch className="size-6 -translate-y-0.5" />
-    </Link>
+    <div className={`inline-flex flex-col leading-none ${alignClass} ${className}`}>
+      <Link
+        to="/"
+        onClick={onClick}
+        className="inline-flex items-center gap-1.5 font-script whitespace-nowrap text-charcoal transition-colors hover:text-terracotta"
+        aria-label="Sew Lets Face It - home"
+      >
+        <span className="brand-name text-[1.9rem] sm:text-[2.1rem]">Sew Lets Face It</span>
+        <HeartStitch className="size-6 -translate-y-0.5" />
+      </Link>
+      {showCredit && (
+        <Link
+          to="/web-development"
+          onClick={onClick}
+          className="mt-2 text-[10px] sm:text-[11px] font-sans tracking-[0.14em] text-muted/75 hover:text-terracotta transition-colors"
+          aria-label="Web design & development by Fixhance"
+        >
+          by Fixhance
+        </Link>
+      )}
+    </div>
   );
 }

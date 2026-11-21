@@ -17,6 +17,7 @@ import Contact from './pages/Contact';
 import CustomEnquiry from './pages/CustomEnquiry';
 import { PrivacyPolicy, Terms } from './pages/Policies';
 import Account from './pages/Account';
+import WebDevelopment from './pages/WebDevelopment';
 import NotFound from './pages/NotFound';
 import ProtectedRoute from './components/admin/ProtectedRoute';
 
@@ -51,6 +52,8 @@ export default function App() {
         <Route path="custom-order" element={<CustomEnquiry />} />
         <Route path="privacy-policy" element={<PrivacyPolicy />} />
         <Route path="terms" element={<Terms />} />
+        <Route path="web-development" element={<WebDevelopment />} />
+        <Route path="fixhance" element={<WebDevelopment />} />
         <Route path="account" element={<Account />} />
         <Route path="*" element={<NotFound />} />
       </Route>

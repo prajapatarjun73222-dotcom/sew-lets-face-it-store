@@ -106,7 +106,7 @@ function MobileMenu({ onClose, location }) {
       <button type="button" className="absolute inset-0 bg-charcoal/40" onClick={onClose} aria-label="Close menu" />
       <nav className="absolute inset-y-0 left-0 flex h-full w-[86%] max-w-sm animate-slide-in-left flex-col bg-cream shadow-xl">
         <div className="flex items-center justify-between border-b border-beige px-5 py-4">
-          <Logo onClick={onClose} />
+          <Logo onClick={onClose} className="items-start" />
           <button type="button" onClick={onClose} aria-label="Close menu" className="p-2 text-charcoal">
             <X className="size-5" />
           </button>
@@ -192,7 +192,7 @@ export default function Header() {
           <Menu className="size-5" />
         </button>
 
-        <Logo className="max-lg:mx-auto max-lg:[&>span]:text-[1.65rem]" />
+        <Logo className="max-lg:mx-auto max-lg:[&_.brand-name]:text-[1.65rem]" />
 
         <nav aria-label="Main" className="mx-auto hidden lg:block">
           <ul className="flex items-center gap-4 xl:gap-8">

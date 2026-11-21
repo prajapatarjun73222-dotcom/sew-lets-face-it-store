@@ -36,7 +36,7 @@ export default function Footer() {
     <footer className="relative overflow-hidden border-t border-beige bg-cream">
       <div className="container-page grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr] lg:gap-12">
         <div className="max-w-xs">
-          <Logo />
+          <Logo className="items-start" />
           <p className="mt-4 text-sm leading-relaxed text-muted">{settings.brandDescription}</p>
           <div className="mt-5 flex gap-3">
             <a
@@ -155,6 +155,10 @@ export default function Footer() {
         <div className="container-page flex flex-col items-center justify-between gap-3 py-5 text-xs text-muted sm:flex-row">
           <p>
             © {year} {settings.brandName}. All rights reserved.
+            <span className="mx-2" aria-hidden>·</span>
+            <Link to="/web-development" className="hover:text-terracotta transition-colors">
+              Website by Fixhance
+            </Link>
           </p>
           <div className="flex items-center gap-4">
             <Link to="/privacy-policy" className="hover:text-terracotta">
