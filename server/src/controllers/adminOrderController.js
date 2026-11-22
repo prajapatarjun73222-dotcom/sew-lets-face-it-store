@@ -2,6 +2,7 @@ import Order, { RESTOCK_STATUSES } from '../models/Order.js';
 import { ApiError } from '../utils/ApiError.js';
 import { escapeRegex } from '../utils/slugify.js';
 import { restockOrder } from '../services/orderService.js';
+import { sendOrderDispatchedEmail } from '../services/emailService.js';
 
 export async function listOrders(req, res) {
   const page = req.query.page || 1;
@@ -60,5 +61,8 @@ export async function updateOrder(req, res) {
   if (adminNotes !== undefined) order.adminNotes = adminNotes;
 
   await order.save();
+  if (status === 'shipped') {
+    sendOrderDispatchedEmail(order).catch((err) => console.error('[AdminOrder] Error sending dispatch email:', err.message));
+  }
   res.json({ order });
 }

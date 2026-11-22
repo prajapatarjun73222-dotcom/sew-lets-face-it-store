@@ -3,6 +3,7 @@ import '../models/Category.js';
 import Order, { generateOrderNumber } from '../models/Order.js';
 import PromoCode from '../models/PromoCode.js';
 import { ApiError } from '../utils/ApiError.js';
+import { sendOrderPaidEmails } from './emailService.js';
 
 export const toPence = (pounds) => Math.round(Number(pounds) * 100);
 const fromPence = (pence) => pence / 100;
@@ -188,6 +189,7 @@ export async function finalizePaidOrder(session) {
   }
   order.stockIssue = stockIssue;
   await order.save();
+  sendOrderPaidEmails(order).catch((err) => console.error('[OrderService] Error sending order paid emails:', err.message));
   return order;
 }
 

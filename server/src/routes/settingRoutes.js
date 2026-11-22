@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { body } from 'express-validator';
-import { getSettings, updateSettings } from '../controllers/settingController.js';
-import { adminOnly } from '../middleware/auth.js';
+import { getSettings, updateSettings, sendTestEmailController, clearTestRecordsController } from '../controllers/settingController.js';
+import { adminOnly, optionalAuth } from '../middleware/auth.js';
 import { withValidation } from '../middleware/validate.js';
 
 const router = Router();
@@ -14,7 +14,7 @@ const optionalUrl = (field) =>
     .isURL({ protocols: ['http', 'https'], require_protocol: true })
     .withMessage('Must be a valid http(s) URL');
 
-router.get('/', getSettings);
+router.get('/', optionalAuth, getSettings);
 router.put(
   '/',
   adminOnly,
@@ -54,6 +54,33 @@ router.put(
       .trim()
       .matches(/^[+\d][\d\s()-]{6,24}$/)
       .withMessage('Please enter a valid phone number'),
+    body('email').optional().isObject(),
+    body('email.brevoApiKey').optional().isString().trim(),
+    body('email.senderEmail')
+      .optional({ values: 'falsy' })
+      .isString()
+      .trim()
+      .isEmail()
+      .withMessage('Please enter a valid sender email address'),
+    body('email.senderName')
+      .optional()
+      .isString()
+      .trim()
+      .isLength({ max: 80 })
+      .withMessage('Sender name must be 80 characters or fewer'),
+    body('email.adminEmail')
+      .optional({ values: 'falsy' })
+      .isString()
+      .trim()
+      .isEmail()
+      .withMessage('Please enter a valid admin alert email address'),
+    body('email.notifications').optional().isObject(),
+    body('email.notifications.orderConfirmationCustomer').optional().isBoolean().toBoolean(),
+    body('email.notifications.orderAlertAdmin').optional().isBoolean().toBoolean(),
+    body('email.notifications.orderDispatchedCustomer').optional().isBoolean().toBoolean(),
+    body('email.notifications.classBookingCustomer').optional().isBoolean().toBoolean(),
+    body('email.notifications.classBookingAdmin').optional().isBoolean().toBoolean(),
+    body('email.notifications.contactAlertAdmin').optional().isBoolean().toBoolean(),
     body('classes').optional().isObject(),
     body('classes.enabled').optional().isBoolean().withMessage('Must be true or false').toBoolean(),
     body('classes.offerActive').optional().isBoolean().withMessage('Must be true or false').toBoolean(),
@@ -77,5 +104,29 @@ router.put(
   ]),
   updateSettings
 );
+
+router.post(
+  '/test-email',
+  adminOnly,
+  withValidation([
+    body('toEmail')
+      .optional({ values: 'falsy' })
+      .isString()
+      .trim()
+      .isEmail()
+      .withMessage('Please enter a valid recipient email address'),
+    body('apiKey').optional().isString().trim(),
+    body('senderEmail')
+      .optional({ values: 'falsy' })
+      .isString()
+      .trim()
+      .isEmail()
+      .withMessage('Please enter a valid sender email address'),
+    body('senderName').optional().isString().trim().isLength({ max: 80 }),
+  ]),
+  sendTestEmailController
+);
+
+router.post('/clear-test-records', adminOnly, clearTestRecordsController);
 
 export default router;

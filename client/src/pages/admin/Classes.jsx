@@ -373,7 +373,7 @@ function BookingRow({ booking, onUpdated }) {
       )}
 
       <div className="mt-3 flex flex-wrap gap-2">
-        {!editingNote && (
+        {/* {!editingNote && (
           <button type="button" onClick={() => setEditingNote(true)} className="rounded-sm border border-beige-dark px-3 py-1.5 text-xs hover:border-charcoal">
             {booking.adminNotes ? 'Edit note' : 'Add note'}
           </button>
@@ -397,8 +397,8 @@ function BookingRow({ booking, onUpdated }) {
           >
             Mark refunded
           </button>
-        )}
-        {paymentUrl && (
+        )} */}
+        {/* {paymentUrl && (
           <a
             href={paymentUrl}
             target="_blank"
@@ -407,7 +407,7 @@ function BookingRow({ booking, onUpdated }) {
           >
             <ExternalLink className="size-3.5" aria-hidden /> Stripe payment
           </a>
-        )}
+        )} */}
       </div>
 
       <ConfirmDialog
@@ -546,7 +546,7 @@ function SessionDetail({ sessionId, onSessionChanged, onBack }) {
         </div>
       )}
 
-      <div className="mt-5 flex flex-wrap gap-2">
+      {/* <div className="mt-5 flex flex-wrap gap-2">
         {emails.length > 0 && (
           <Button href={mailAll} size="sm">
             <Mail className="size-4" aria-hidden /> Email all attendees
@@ -562,7 +562,7 @@ function SessionDetail({ sessionId, onSessionChanged, onBack }) {
               Cancel this date
             </Button>
           ))}
-      </div>
+      </div> */}
 
       <div className="mt-6 border-t border-beige pt-4">
         <h3 className="text-xl">Attendees</h3>
@@ -655,9 +655,8 @@ export default function Classes() {
             key={value}
             type="button"
             onClick={() => setParam({ range: value === 'past' ? 'past' : '', id: '' })}
-            className={`rounded-full border px-3.5 py-1.5 text-xs transition-colors ${
-              range === value ? 'border-forest bg-forest text-cream' : 'border-beige-dark bg-white hover:border-forest'
-            }`}
+            className={`rounded-full border px-3.5 py-1.5 text-xs transition-colors ${range === value ? 'border-forest bg-forest text-cream' : 'border-beige-dark bg-white hover:border-forest'
+              }`}
           >
             {label}
           </button>

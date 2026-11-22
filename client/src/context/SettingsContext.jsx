@@ -23,6 +23,22 @@ export const FALLBACK_SETTINGS = {
   orders: { enabled: false, shippingFlatRate: 0, freeShippingOver: 0 },
   checkoutAvailable: false,
   contactPhone: '',
+  email: {
+    provider: 'brevo',
+    senderEmail: '',
+    senderName: 'Sew Lets Face It',
+    adminEmail: '',
+    isConfigured: false,
+    brevoApiKey: '',
+    notifications: {
+      orderConfirmationCustomer: true,
+      orderAlertAdmin: true,
+      orderDispatchedCustomer: true,
+      classBookingCustomer: true,
+      classBookingAdmin: true,
+      contactAlertAdmin: true,
+    },
+  },
   classes: {
     enabled: false,
     regularPrice: 35,
@@ -47,6 +63,14 @@ function merge(data) {
     social: { ...FALLBACK_SETTINGS.social, ...(data?.social || {}) },
     images: { ...FALLBACK_SETTINGS.images, ...(data?.images || {}) },
     orders: { ...FALLBACK_SETTINGS.orders, ...(data?.orders || {}) },
+    email: {
+      ...FALLBACK_SETTINGS.email,
+      ...(data?.email || {}),
+      notifications: {
+        ...FALLBACK_SETTINGS.email.notifications,
+        ...(data?.email?.notifications || {}),
+      },
+    },
     classes: { ...FALLBACK_SETTINGS.classes, ...(data?.classes || {}) },
   };
 }

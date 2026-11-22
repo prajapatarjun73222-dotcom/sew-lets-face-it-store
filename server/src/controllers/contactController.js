@@ -1,9 +1,11 @@
 import ContactEnquiry from '../models/ContactEnquiry.js';
 import { ApiError } from '../utils/ApiError.js';
+import { sendContactAlertEmail } from '../services/emailService.js';
 
 export async function createEnquiry(req, res) {
   const { name, email, enquiryType, interest, productReference, message } = req.body;
   const enquiry = await ContactEnquiry.create({ name, email, enquiryType, interest, productReference, message });
+  sendContactAlertEmail(enquiry).catch((err) => console.error('[ContactController] Error sending contact alert email:', err.message));
   res.status(201).json({
     message: 'Thank you for getting in touch. Jackie will reply to you by email as soon as possible.',
     id: enquiry._id,

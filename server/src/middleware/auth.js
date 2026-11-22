@@ -38,4 +38,19 @@ export function requireAdmin(req, _res, next) {
   next();
 }
 
+export async function optionalAuth(req, _res, next) {
+  const header = req.headers.authorization || '';
+  const [scheme, token] = header.split(' ');
+  if (scheme === 'Bearer' && token) {
+    try {
+      const payload = jwt.verify(token, config.jwtSecret);
+      const user = await User.findById(payload.sub);
+      if (user) req.user = user;
+    } catch {
+      // Ignore expired/invalid token in optional auth
+    }
+  }
+  next();
+}
+
 export const adminOnly = [requireAuth, requireAdmin];

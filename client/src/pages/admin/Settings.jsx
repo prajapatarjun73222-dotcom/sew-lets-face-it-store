@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Plus, Trash2, ImageOff } from 'lucide-react';
+import {
+  Plus,
+  Trash2,
+  ImageOff,
+  Mail,
+  CheckCircle2,
+  AlertCircle,
+} from 'lucide-react';
 import api, { getErrorMessage, getFieldErrors } from '../../api/client';
 import useApi from '../../hooks/useApi';
 import { useToast } from '../../context/ToastContext';
@@ -73,6 +80,8 @@ export default function Settings() {
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const [clearMessage, setClearMessage] = useState(null);
 
   useEffect(() => {
     if (!data?.settings) return;
@@ -104,6 +113,27 @@ export default function Settings() {
     setErrors((e) => ({ ...e, [path]: undefined }));
   };
 
+  const handleClearTestRecords = async () => {
+    if (
+      !window.confirm(
+        'Are you sure you want to delete all test orders and class bookings? This will truncate orders and bookings and restore product stock and class seats.'
+      )
+    ) {
+      return;
+    }
+    setClearing(true);
+    setClearMessage(null);
+    try {
+      const { data: res } = await api.post('/settings/clear-test-records');
+      setClearMessage({ type: 'success', text: res.message });
+      notify('Test records cleared successfully.');
+    } catch (err) {
+      setClearMessage({ type: 'error', text: getErrorMessage(err) });
+    } finally {
+      setClearing(false);
+    }
+  };
+
   const submit = async (event) => {
     event.preventDefault();
     const found = {};
@@ -129,6 +159,7 @@ export default function Settings() {
     if (values.orders.freeShippingOver === '' || !Number.isFinite(freeOver) || freeOver < 0 || freeOver > 10000) {
       found['orders.freeShippingOver'] = 'Enter 0 to turn this off, or an amount up to £10,000.';
     }
+
     setErrors(found);
     setMessage('');
     if (Object.keys(found).length) {
@@ -263,6 +294,37 @@ export default function Settings() {
           </div>
         </Card>
 
+        {/* Email Settings Callout */}
+        <Card className="space-y-4 p-6 xl:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <div className="mt-1 flex size-10 items-center justify-center rounded-sm bg-terracotta/10 text-terracotta">
+                <Mail className="size-5" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-xl font-semibold">Transactional Email &amp; Notifications</h2>
+                  {data?.settings?.email?.isConfigured ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-forest/10 px-2.5 py-0.5 text-xs font-medium text-forest">
+                      <CheckCircle2 className="size-3.5" /> Configured
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800">
+                      <AlertCircle className="size-3.5" /> Not configured
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 text-xs text-muted">
+                  Brevo API credentials, sender addresses, admin notification inboxes, and automated order &amp; class booking rules are now managed in the dedicated Emails menu.
+                </p>
+              </div>
+            </div>
+            <Button to="/admin/emails" variant="outline" size="sm">
+              Open Email Settings &rarr;
+            </Button>
+          </div>
+        </Card>
+
         <Card className="space-y-6 p-6 xl:col-span-2">
           <div>
             <h2 className="text-2xl">Homepage images</h2>
@@ -289,6 +351,35 @@ export default function Settings() {
             max={12}
             error={errors['images.instagram']}
           />
+        </Card>
+
+        {/* Clear Test Records */}
+        <Card className="space-y-4 border border-red-200 bg-red-50/20 p-6 xl:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <Trash2 className="size-5 text-red-700" />
+                <h2 className="text-xl font-semibold text-red-950">Clear Test Records</h2>
+              </div>
+              <p className="mt-1 text-xs text-muted">
+                Delete all test orders and class bookings created during testing. This truncates only orders and bookings, and automatically restores product inventory and class seats.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="danger"
+              size="sm"
+              loading={clearing}
+              onClick={handleClearTestRecords}
+            >
+              <Trash2 className="size-4" aria-hidden /> Clear test records
+            </Button>
+          </div>
+          {clearMessage && (
+            <Alert type={clearMessage.type} className="mt-2">
+              {clearMessage.text}
+            </Alert>
+          )}
         </Card>
       </div>
     </form>

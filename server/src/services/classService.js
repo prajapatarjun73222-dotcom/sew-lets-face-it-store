@@ -3,6 +3,7 @@ import ClassBooking, { generateBookingNumber } from '../models/ClassBooking.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ukLocalToUtc, upcomingUkDays } from '../utils/ukTime.js';
 import { toPence } from './orderService.js';
+import { sendClassBookingPaidEmails } from './emailService.js';
 
 export const HOLD_MINUTES = 35;
 const GENERATE_EVERY_MS = 10 * 60 * 1000;
@@ -249,6 +250,7 @@ export async function finalizePaidBooking(stripeSession) {
     booking.adminNotes = [booking.adminNotes, ...notes].filter(Boolean).join('\n');
     await booking.save();
   }
+  sendClassBookingPaidEmails(booking).catch((err) => console.error('[ClassService] Error sending class booking paid emails:', err.message));
   return booking;
 }
 

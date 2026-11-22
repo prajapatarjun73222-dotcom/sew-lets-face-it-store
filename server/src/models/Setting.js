@@ -36,6 +36,21 @@ export const DEFAULT_SETTINGS = {
     freeShippingOver: 50,
   },
   contactPhone: '',
+  email: {
+    provider: 'brevo',
+    brevoApiKey: '',
+    senderEmail: '',
+    senderName: 'Sew Lets Face It',
+    adminEmail: '',
+    notifications: {
+      orderConfirmationCustomer: true,
+      orderAlertAdmin: true,
+      orderDispatchedCustomer: true,
+      classBookingCustomer: true,
+      classBookingAdmin: true,
+      contactAlertAdmin: true,
+    },
+  },
   classes: {
     enabled: true,
     regularPrice: 25,
@@ -99,6 +114,21 @@ const settingSchema = new mongoose.Schema(
       freeShippingOver: { type: Number, min: 0, max: 10000, default: DEFAULT_SETTINGS.orders.freeShippingOver },
     },
     contactPhone: { type: String, trim: true, maxlength: 30, default: DEFAULT_SETTINGS.contactPhone },
+    email: {
+      provider: { type: String, trim: true, default: 'brevo' },
+      brevoApiKey: { type: String, trim: true, default: '' },
+      senderEmail: { type: String, trim: true, lowercase: true, default: '' },
+      senderName: { type: String, trim: true, maxlength: 80, default: DEFAULT_SETTINGS.email.senderName },
+      adminEmail: { type: String, trim: true, lowercase: true, default: '' },
+      notifications: {
+        orderConfirmationCustomer: { type: Boolean, default: true },
+        orderAlertAdmin: { type: Boolean, default: true },
+        orderDispatchedCustomer: { type: Boolean, default: true },
+        classBookingCustomer: { type: Boolean, default: true },
+        classBookingAdmin: { type: Boolean, default: true },
+        contactAlertAdmin: { type: Boolean, default: true },
+      },
+    },
     classes: {
       enabled: { type: Boolean, default: DEFAULT_SETTINGS.classes.enabled },
       regularPrice: { type: Number, min: 0, max: 1000, default: DEFAULT_SETTINGS.classes.regularPrice },

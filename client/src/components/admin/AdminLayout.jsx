@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Package, FolderTree, Inbox, Users, Settings, LogOut, ExternalLink, Menu, X, Receipt, Scissors, TicketPercent } from 'lucide-react';
+import { LayoutDashboard, Package, FolderTree, Inbox, Users, Settings, LogOut, ExternalLink, Menu, X, Receipt, Scissors, TicketPercent, Mail } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { PageLoader } from '../ui/Spinner';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
@@ -14,6 +14,7 @@ const nav = [
   { to: '/admin/promo-codes', label: 'Promo codes', Icon: TicketPercent },
   { to: '/admin/enquiries', label: 'Enquiries', Icon: Inbox },
   { to: '/admin/subscribers', label: 'Newsletter', Icon: Users },
+  { to: '/admin/emails', label: 'Emails', Icon: Mail },
   { to: '/admin/settings', label: 'Settings', Icon: Settings },
 ];
 
