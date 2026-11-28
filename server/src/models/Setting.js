@@ -35,6 +35,10 @@ export const DEFAULT_SETTINGS = {
     shippingFlatRate: 3.95,
     freeShippingOver: 50,
   },
+  stripe: {
+    secretKey: '',
+    webhookSecret: '',
+  },
   contactPhone: '',
   email: {
     provider: 'brevo',
@@ -112,6 +116,10 @@ const settingSchema = new mongoose.Schema(
       shippingFlatRate: { type: Number, min: 0, max: 100, default: DEFAULT_SETTINGS.orders.shippingFlatRate },
       // 0 means free shipping is never applied automatically
       freeShippingOver: { type: Number, min: 0, max: 10000, default: DEFAULT_SETTINGS.orders.freeShippingOver },
+    },
+    stripe: {
+      secretKey: { type: String, trim: true, default: '' },
+      webhookSecret: { type: String, trim: true, default: '' },
     },
     contactPhone: { type: String, trim: true, maxlength: 30, default: DEFAULT_SETTINGS.contactPhone },
     email: {

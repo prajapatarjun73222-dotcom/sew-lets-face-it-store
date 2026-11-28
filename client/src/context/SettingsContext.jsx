@@ -21,7 +21,18 @@ export const FALLBACK_SETTINGS = {
     instagram: [],
   },
   orders: { enabled: false, shippingFlatRate: 0, freeShippingOver: 0 },
+  stripeConfigured: false,
   checkoutAvailable: false,
+  stripe: {
+    isConfigured: false,
+    webhookConfigured: false,
+    mode: null,
+    secretKey: '',
+    webhookSecret: '',
+    hasEnvSecretKey: false,
+    hasEnvWebhookSecret: false,
+    source: null,
+  },
   contactPhone: '',
   email: {
     provider: 'brevo',
@@ -63,6 +74,7 @@ function merge(data) {
     social: { ...FALLBACK_SETTINGS.social, ...(data?.social || {}) },
     images: { ...FALLBACK_SETTINGS.images, ...(data?.images || {}) },
     orders: { ...FALLBACK_SETTINGS.orders, ...(data?.orders || {}) },
+    stripe: { ...FALLBACK_SETTINGS.stripe, ...(data?.stripe || {}) },
     email: {
       ...FALLBACK_SETTINGS.email,
       ...(data?.email || {}),

@@ -1,7 +1,7 @@
 import Order from '../models/Order.js';
 import Setting from '../models/Setting.js';
 import { config } from '../config/env.js';
-import { getStripe } from '../config/stripe.js';
+import { getStripe, getStripeWebhookSecret } from '../config/stripe.js';
 import { ApiError } from '../utils/ApiError.js';
 import {
   buildOrderLines,
@@ -33,8 +33,8 @@ export async function validatePromo(req, res) {
 }
 
 export async function createCheckout(req, res) {
-  const stripe = getStripe();
   const settings = await Setting.getSingleton();
+  const stripe = getStripe(settings);
   if (!stripe || !settings.orders?.enabled) {
     throw new ApiError(503, 'Online checkout is currently unavailable. Please contact us to place an order.');
   }
@@ -142,14 +142,16 @@ export async function createCheckout(req, res) {
 }
 
 export async function stripeWebhook(req, res) {
-  const stripe = getStripe();
-  if (!stripe || !config.stripeWebhookSecret) {
+  const settings = await Setting.getSingleton();
+  const stripe = getStripe(settings);
+  const webhookSecret = getStripeWebhookSecret(settings);
+  if (!stripe || !webhookSecret) {
     return res.status(503).json({ message: 'Stripe webhooks are not configured' });
   }
 
   let event;
   try {
-    event = stripe.webhooks.constructEvent(req.body, req.get('stripe-signature'), config.stripeWebhookSecret);
+    event = stripe.webhooks.constructEvent(req.body, req.get('stripe-signature'), webhookSecret);
   } catch (error) {
     return res.status(400).json({ message: `Webhook signature verification failed: ${error.message}` });
   }
@@ -180,10 +182,13 @@ export async function getConfirmation(req, res) {
   if (!order) throw ApiError.notFound('We could not find that order.');
 
   // The webhook may not have arrived yet (or isn't set up locally), so ask Stripe directly.
-  const stripe = getStripe();
-  if (order.status === 'pending_payment' && stripe) {
-    const session = await stripe.checkout.sessions.retrieve(sessionId);
-    order = (await finalizePaidOrder(session)) || order;
+  if (order.status === 'pending_payment') {
+    const settings = await Setting.getSingleton();
+    const stripe = getStripe(settings);
+    if (stripe) {
+      const session = await stripe.checkout.sessions.retrieve(sessionId);
+      order = (await finalizePaidOrder(session)) || order;
+    }
   }
 
   res.json({ order: order.toPublicJSON() });

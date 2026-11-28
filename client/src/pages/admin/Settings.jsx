@@ -4,6 +4,10 @@ import {
   Trash2,
   ImageOff,
   Mail,
+  CreditCard,
+  Eye,
+  EyeOff,
+  ExternalLink,
   CheckCircle2,
   AlertCircle,
 } from 'lucide-react';
@@ -73,7 +77,7 @@ function ImageList({ label, hint, values, onChange, max, error }) {
 }
 
 export default function Settings() {
-  const { data, loading, error } = useApi('/settings');
+  const { data, loading, error, setData } = useApi('/settings');
   const { setSettings } = useSettings();
   const { notify } = useToast();
   const [values, setValues] = useState(null);
@@ -82,6 +86,10 @@ export default function Settings() {
   const [saving, setSaving] = useState(false);
   const [clearing, setClearing] = useState(false);
   const [clearMessage, setClearMessage] = useState(null);
+  const [showStripeSecret, setShowStripeSecret] = useState(false);
+  const [showStripeWebhook, setShowStripeWebhook] = useState(false);
+  const [testingStripe, setTestingStripe] = useState(false);
+  const [stripeTestResult, setStripeTestResult] = useState(null);
 
   useEffect(() => {
     if (!data?.settings) return;
@@ -98,6 +106,10 @@ export default function Settings() {
         enabled: Boolean(s.orders?.enabled),
         shippingFlatRate: String(s.orders?.shippingFlatRate ?? 0),
         freeShippingOver: String(s.orders?.freeShippingOver ?? 0),
+      },
+      stripe: {
+        secretKey: s.stripe?.secretKey || '',
+        webhookSecret: s.stripe?.webhookSecret || '',
       },
     });
   }, [data]);
@@ -134,6 +146,23 @@ export default function Settings() {
     }
   };
 
+  const handleTestStripe = async () => {
+    setTestingStripe(true);
+    setStripeTestResult(null);
+    try {
+      const { data: res } = await api.post('/settings/test-stripe', {
+        secretKey: values.stripe.secretKey.trim() || undefined,
+        webhookSecret: values.stripe.webhookSecret.trim() || undefined,
+      });
+      setStripeTestResult({ type: 'success', text: res.message });
+      notify('Stripe connection verified.');
+    } catch (err) {
+      setStripeTestResult({ type: 'error', text: getErrorMessage(err) });
+    } finally {
+      setTestingStripe(false);
+    }
+  };
+
   const submit = async (event) => {
     event.preventDefault();
     const found = {};
@@ -159,6 +188,14 @@ export default function Settings() {
     if (values.orders.freeShippingOver === '' || !Number.isFinite(freeOver) || freeOver < 0 || freeOver > 10000) {
       found['orders.freeShippingOver'] = 'Enter 0 to turn this off, or an amount up to £10,000.';
     }
+    const stripeSecret = values.stripe.secretKey.trim();
+    const stripeWebhook = values.stripe.webhookSecret.trim();
+    if (stripeSecret && !/^[sr]k_(test|live)_\S+$/.test(stripeSecret)) {
+      found['stripe.secretKey'] = 'Secret key must start with sk_test_, sk_live_, rk_test_, or rk_live_.';
+    }
+    if (stripeWebhook && !/^whsec_\S+$/.test(stripeWebhook)) {
+      found['stripe.webhookSecret'] = 'Webhook secret must start with whsec_.';
+    }
 
     setErrors(found);
     setMessage('');
@@ -182,8 +219,13 @@ export default function Settings() {
           shippingFlatRate: Math.round(flat * 100) / 100,
           freeShippingOver: Math.round(freeOver * 100) / 100,
         },
+        stripe: {
+          secretKey: stripeSecret,
+          webhookSecret: stripeWebhook,
+        },
       };
       const { data: res } = await api.put('/settings', payload);
+      setData({ settings: res.settings });
       setSettings(res.settings);
       notify('Settings saved.');
     } catch (err) {
@@ -252,8 +294,8 @@ export default function Settings() {
           </div>
           {!data.settings.stripeConfigured && (
             <Alert type="warning" title="Stripe is not connected">
-              Add <code>STRIPE_SECRET_KEY</code> and <code>STRIPE_WEBHOOK_SECRET</code> to the server environment to take payments.
-              Until then the bag shows a "contact us" message instead of a checkout button.
+              Add your Stripe Secret Key and Webhook Secret in the Stripe Payment Keys section below (or in the server environment) to take payments.
+              Until then the bag shows a &ldquo;contact us&rdquo; message instead of a checkout button.
             </Alert>
           )}
           <Toggle
@@ -292,6 +334,138 @@ export default function Settings() {
               )}
             </FormField>
           </div>
+        </Card>
+
+        {/* Stripe Payment Keys */}
+        <Card className="space-y-5 p-6 xl:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-beige/80 pb-4">
+            <div className="flex items-start gap-3">
+              <div className="mt-1 flex size-10 items-center justify-center rounded-sm bg-terracotta/10 text-terracotta">
+                <CreditCard className="size-5" />
+              </div>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-xl font-semibold">Stripe Payment Keys</h2>
+                  {data?.settings?.stripe?.isConfigured ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-forest/10 px-2.5 py-0.5 text-xs font-medium text-forest">
+                      <CheckCircle2 className="size-3.5" />
+                      {data.settings.stripe.mode === 'live'
+                        ? 'Connected (Live mode)'
+                        : data.settings.stripe.mode === 'test'
+                        ? 'Connected (Test mode)'
+                        : 'Connected'}
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800">
+                      <AlertCircle className="size-3.5" /> Not configured
+                    </span>
+                  )}
+                  {data?.settings?.stripe?.source === 'env' && (
+                    <span className="rounded-full bg-beige/70 px-2.5 py-0.5 text-xs text-muted">
+                      Using server .env fallback
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 text-xs text-muted">
+                  Configure Stripe API credentials for shop orders and sewing class bookings. Saved keys override server environment variables.
+                </p>
+              </div>
+            </div>
+            <a
+              href="https://dashboard.stripe.com/apikeys"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-terracotta hover:underline"
+            >
+              Get Stripe API keys <ExternalLink className="size-3.5" />
+            </a>
+          </div>
+
+          {(data?.settings?.stripe?.hasEnvSecretKey || data?.settings?.stripe?.hasEnvWebhookSecret) &&
+            (!values.stripe.secretKey || !values.stripe.webhookSecret) && (
+              <Alert type="info">
+                Server environment fallback is active for blank fields. Enter keys here to override them from the admin panel.
+              </Alert>
+            )}
+
+          <div className="grid gap-5 sm:grid-cols-2">
+            <FormField
+              label="Stripe Secret Key"
+              hint="Use sk_test_... while testing or sk_live_... for live payments. Stored securely for admins only."
+              error={errors['stripe.secretKey']}
+            >
+              {(props) => (
+                <div className="relative">
+                  <input
+                    {...props}
+                    type={showStripeSecret ? 'text' : 'password'}
+                    value={values.stripe.secretKey}
+                    onChange={(e) => set('stripe.secretKey', e.target.value)}
+                    placeholder="sk_test_... or sk_live_..."
+                    className="input pr-10 font-mono text-xs"
+                    autoComplete="off"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowStripeSecret((v) => !v)}
+                    className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted hover:text-charcoal"
+                    aria-label={showStripeSecret ? 'Hide Stripe secret key' : 'Show Stripe secret key'}
+                  >
+                    {showStripeSecret ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  </button>
+                </div>
+              )}
+            </FormField>
+
+            <FormField
+              label="Stripe Webhook Signing Secret"
+              hint={`Endpoint URL: ${import.meta.env.VITE_API_URL || (typeof window !== 'undefined' ? window.location.origin : '')}/api/orders/webhook`}
+              error={errors['stripe.webhookSecret']}
+            >
+              {(props) => (
+                <div className="relative">
+                  <input
+                    {...props}
+                    type={showStripeWebhook ? 'text' : 'password'}
+                    value={values.stripe.webhookSecret}
+                    onChange={(e) => set('stripe.webhookSecret', e.target.value)}
+                    placeholder="whsec_..."
+                    className="input pr-10 font-mono text-xs"
+                    autoComplete="off"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowStripeWebhook((v) => !v)}
+                    className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted hover:text-charcoal"
+                    aria-label={showStripeWebhook ? 'Hide webhook secret' : 'Show webhook secret'}
+                  >
+                    {showStripeWebhook ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  </button>
+                </div>
+              )}
+            </FormField>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-beige/90 bg-cream/30 p-4">
+            <p className="text-xs text-muted">
+              Verify that your Stripe secret key connects to Stripe before saving.
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              loading={testingStripe}
+              onClick={handleTestStripe}
+            >
+              Test Stripe connection
+            </Button>
+          </div>
+
+          {stripeTestResult && (
+            <Alert type={stripeTestResult.type}>
+              {stripeTestResult.text}
+            </Alert>
+          )}
         </Card>
 
         {/* Email Settings Callout */}

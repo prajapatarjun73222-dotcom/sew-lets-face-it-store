@@ -3,7 +3,7 @@ import Order from '../models/Order.js';
 import ClassBooking from '../models/ClassBooking.js';
 import ClassSession from '../models/ClassSession.js';
 import Product from '../models/Product.js';
-import { isStripeConfigured } from '../config/stripe.js';
+import { getEffectiveStripeConfig, testStripeConnection } from '../config/stripe.js';
 import { ensureUpcomingSessions } from '../services/classService.js';
 import { getEffectiveEmailConfig, sendTestEmail } from '../services/emailService.js';
 import { ApiError } from '../utils/ApiError.js';
@@ -13,6 +13,7 @@ const SOCIAL_FIELDS = ['instagram', 'facebook', 'etsy', 'website'];
 const IMAGE_FIELDS = ['story', 'custom', 'banner'];
 const IMAGE_LIST_FIELDS = ['hero', 'instagram'];
 const ORDER_FIELDS = ['enabled', 'shippingFlatRate', 'freeShippingOver'];
+const STRIPE_FIELDS = ['secretKey', 'webhookSecret'];
 const EMAIL_FIELDS = ['brevoApiKey', 'senderEmail', 'senderName', 'adminEmail'];
 const NOTIFICATION_FIELDS = [
   'orderConfirmationCustomer',
@@ -37,6 +38,7 @@ const CLASS_FIELDS = [
 function present(settings, isAdmin = false) {
   const json = settings.toJSON();
   const emailEffective = getEffectiveEmailConfig(settings);
+  const stripeEffective = getEffectiveStripeConfig(settings);
 
   const emailData = {
     provider: json.email?.provider || 'brevo',
@@ -52,12 +54,27 @@ function present(settings, isAdmin = false) {
     emailData.hasEnvKey = emailEffective.hasEnvKey;
   }
 
+  const stripeData = {
+    isConfigured: stripeEffective.isConfigured,
+    webhookConfigured: stripeEffective.webhookConfigured,
+    mode: stripeEffective.mode,
+  };
+
+  if (isAdmin) {
+    stripeData.secretKey = json.stripe?.secretKey || '';
+    stripeData.webhookSecret = json.stripe?.webhookSecret || '';
+    stripeData.hasEnvSecretKey = stripeEffective.hasEnvSecretKey;
+    stripeData.hasEnvWebhookSecret = stripeEffective.hasEnvWebhookSecret;
+    stripeData.source = stripeEffective.source;
+  }
+
   return {
     ...json,
-    stripeConfigured: isStripeConfigured(),
-    checkoutAvailable: Boolean(json.orders?.enabled) && isStripeConfigured(),
-    classBookingAvailable: Boolean(json.classes?.enabled) && isStripeConfigured(),
+    stripeConfigured: stripeEffective.isConfigured,
+    checkoutAvailable: Boolean(json.orders?.enabled) && stripeEffective.isConfigured,
+    classBookingAvailable: Boolean(json.classes?.enabled) && stripeEffective.isConfigured,
     email: emailData,
+    stripe: stripeData,
   };
 }
 
@@ -87,6 +104,12 @@ export async function updateSettings(req, res) {
   if (req.body.orders && typeof req.body.orders === 'object') {
     for (const field of ORDER_FIELDS) {
       if (req.body.orders[field] !== undefined) settings.orders[field] = req.body.orders[field];
+    }
+  }
+  if (req.body.stripe && typeof req.body.stripe === 'object') {
+    if (!settings.stripe) settings.stripe = {};
+    for (const field of STRIPE_FIELDS) {
+      if (req.body.stripe[field] !== undefined) settings.stripe[field] = req.body.stripe[field];
     }
   }
   if (req.body.email && typeof req.body.email === 'object') {
@@ -146,6 +169,16 @@ export async function sendTestEmailController(req, res) {
     message: `Test email sent successfully to ${recipient}!`,
     details: result,
   });
+}
+
+export async function testStripeController(req, res) {
+  const settings = await Setting.getSingleton();
+  const result = await testStripeConnection({
+    settings,
+    secretKey: req.body.secretKey,
+    webhookSecret: req.body.webhookSecret,
+  });
+  res.json(result);
 }
 
 export async function clearTestRecordsController(_req, res) {

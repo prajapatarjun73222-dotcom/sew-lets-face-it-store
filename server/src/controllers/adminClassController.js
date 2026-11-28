@@ -131,7 +131,8 @@ export async function updateBooking(req, res) {
 
     if (booking.status === 'pending_payment' && booking.stripeSessionId) {
       // Stop the customer finishing a payment for places that are being released.
-      const stripe = getStripe();
+      const settings = await Setting.getSingleton();
+      const stripe = getStripe(settings);
       try {
         const checkout = stripe && (await stripe.checkout.sessions.retrieve(booking.stripeSessionId));
         if (checkout?.status === 'open') await stripe.checkout.sessions.expire(booking.stripeSessionId);

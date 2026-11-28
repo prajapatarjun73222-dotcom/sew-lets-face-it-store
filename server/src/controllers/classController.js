@@ -1,7 +1,7 @@
 import ClassSession from '../models/ClassSession.js';
 import ClassBooking from '../models/ClassBooking.js';
 import Setting from '../models/Setting.js';
-import { getStripe } from '../config/stripe.js';
+import { getStripe, isStripeConfigured } from '../config/stripe.js';
 import { ApiError } from '../utils/ApiError.js';
 import { UK_TIME_ZONE } from '../utils/ukTime.js';
 import { clientBaseUrl } from './orderController.js';
@@ -30,11 +30,11 @@ const classDateLabel = (date) =>
     hour12: true,
   }).format(date);
 
-function classSummary(classSettings) {
+function classSummary(classSettings, settings) {
   const { unitPrice, regularPrice, offerApplied } = classPrice(classSettings);
   return {
     enabled: classSettings.enabled,
-    bookingAvailable: Boolean(classSettings.enabled && getStripe()),
+    bookingAvailable: Boolean(classSettings.enabled && isStripeConfigured(settings)),
     unitPrice,
     regularPrice,
     offerApplied,
@@ -48,7 +48,7 @@ function classSummary(classSettings) {
 
 export async function listClasses(_req, res) {
   const settings = await Setting.getSingleton();
-  const summary = classSummary(settings.classes);
+  const summary = classSummary(settings.classes, settings);
   if (!settings.classes.enabled) return res.json({ classes: summary, sessions: [] });
 
   await releaseStaleHolds();
@@ -60,8 +60,8 @@ export async function listClasses(_req, res) {
 }
 
 export async function bookClass(req, res) {
-  const stripe = getStripe();
   const settings = await Setting.getSingleton();
+  const stripe = getStripe(settings);
   if (!stripe || !settings.classes.enabled) {
     throw new ApiError(503, 'Online class booking is currently unavailable. Please call or email to book a place.');
   }
@@ -154,10 +154,13 @@ export async function getBookingConfirmation(req, res) {
   let booking = await ClassBooking.findOne({ stripeSessionId: sessionId });
   if (!booking) throw ApiError.notFound('We could not find that booking.');
 
-  const stripe = getStripe();
-  if (booking.status === 'pending_payment' && stripe) {
-    const session = await stripe.checkout.sessions.retrieve(sessionId);
-    booking = (await finalizePaidBooking(session)) || booking;
+  if (booking.status === 'pending_payment') {
+    const settings = await Setting.getSingleton();
+    const stripe = getStripe(settings);
+    if (stripe) {
+      const session = await stripe.checkout.sessions.retrieve(sessionId);
+      booking = (await finalizePaidBooking(session)) || booking;
+    }
   }
   res.json({ booking: booking.toPublicJSON() });
 }
@@ -166,8 +169,10 @@ export async function getBookingConfirmation(req, res) {
 export async function releaseBooking(req, res) {
   const { sessionId } = req.body;
   const booking = await ClassBooking.findOne({ stripeSessionId: sessionId, status: 'pending_payment' });
-  const stripe = getStripe();
-  if (!booking || !stripe) return res.json({ released: false });
+  if (!booking) return res.json({ released: false });
+  const settings = await Setting.getSingleton();
+  const stripe = getStripe(settings);
+  if (!stripe) return res.json({ released: false });
 
   let session;
   try {

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { body } from 'express-validator';
-import { getSettings, updateSettings, sendTestEmailController, clearTestRecordsController } from '../controllers/settingController.js';
+import { getSettings, updateSettings, sendTestEmailController, testStripeController, clearTestRecordsController } from '../controllers/settingController.js';
 import { adminOnly, optionalAuth } from '../middleware/auth.js';
 import { withValidation } from '../middleware/validate.js';
 
@@ -48,6 +48,19 @@ router.put(
       .isFloat({ min: 0, max: 10000 })
       .withMessage('Enter 0 to turn free shipping off, or an amount up to £10,000')
       .toFloat(),
+    body('stripe').optional().isObject(),
+    body('stripe.secretKey')
+      .optional({ values: 'falsy' })
+      .isString()
+      .trim()
+      .matches(/^[sr]k_(test|live)_\S+$/)
+      .withMessage('Secret key must start with sk_test_, sk_live_, rk_test_, or rk_live_'),
+    body('stripe.webhookSecret')
+      .optional({ values: 'falsy' })
+      .isString()
+      .trim()
+      .matches(/^whsec_\S+$/)
+      .withMessage('Webhook secret must start with whsec_'),
     body('contactPhone')
       .optional({ values: 'falsy' })
       .isString()
@@ -125,6 +138,16 @@ router.post(
     body('senderName').optional().isString().trim().isLength({ max: 80 }),
   ]),
   sendTestEmailController
+);
+
+router.post(
+  '/test-stripe',
+  adminOnly,
+  withValidation([
+    body('secretKey').optional().isString().trim(),
+    body('webhookSecret').optional().isString().trim(),
+  ]),
+  testStripeController
 );
 
 router.post('/clear-test-records', adminOnly, clearTestRecordsController);
