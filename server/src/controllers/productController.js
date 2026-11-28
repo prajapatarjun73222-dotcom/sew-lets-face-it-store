@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import Product from '../models/Product.js';
 import Category from '../models/Category.js';
 import { ApiError } from '../utils/ApiError.js';
+import { normalizeImageList } from '../utils/imageUrl.js';
 import { slugify, escapeRegex } from '../utils/slugify.js';
 
 const SORTS = {
@@ -171,6 +172,7 @@ export async function getProductById(req, res) {
 
 export async function createProduct(req, res) {
   const data = pick(req.body, EDITABLE_FIELDS);
+  if (Array.isArray(data.images)) data.images = normalizeImageList(data.images);
   await assertCategory(data.category);
   data.slug = await uniqueSlug(req.body.slug || data.name);
   const product = await Product.create(data);
@@ -182,6 +184,7 @@ export async function updateProduct(req, res) {
   if (!product) throw ApiError.notFound('Product not found');
 
   const data = pick(req.body, EDITABLE_FIELDS);
+  if (Array.isArray(data.images)) data.images = normalizeImageList(data.images);
   if (data.category !== undefined) await assertCategory(data.category);
   if (req.body.slug !== undefined && req.body.slug !== product.slug) {
     data.slug = await uniqueSlug(req.body.slug || data.name || product.name, product._id);

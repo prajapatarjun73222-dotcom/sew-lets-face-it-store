@@ -9,10 +9,10 @@ import FormField from '../../components/ui/FormField';
 import Button from '../../components/ui/Button';
 import Alert from '../../components/ui/Alert';
 import Spinner from '../../components/ui/Spinner';
-import { sizedImage } from '../../utils/format';
+import { isHttpUrl, normalizeImageUrl, onImageUrlPaste, sizedImage } from '../../utils/format';
 
 const EMPTY = { name: '', description: '', image: '', isVisible: true, sortOrder: 0 };
-const isUrl = (v) => /^https?:\/\/\S+$/i.test(v.trim());
+const isUrl = isHttpUrl;
 
 function CategoryForm({ initial, onSaved, onCancel }) {
   const [values, setValues] = useState(initial);
@@ -28,9 +28,11 @@ function CategoryForm({ initial, onSaved, onCancel }) {
 
   const submit = async (event) => {
     event.preventDefault();
+    const image = normalizeImageUrl(values.image);
+    if (image !== values.image) set('image', image);
     const found = {};
     if (values.name.trim().length < 2) found.name = 'Please enter a name (at least 2 characters).';
-    if (values.image.trim() && !isUrl(values.image)) found.image = 'Image must be a full URL starting with https://';
+    if (image && !isUrl(image)) found.image = 'Image must be a full URL starting with https://';
     if (!Number.isInteger(Number(values.sortOrder)) || Number(values.sortOrder) < 0) found.sortOrder = 'Use a whole number of 0 or more.';
     setErrors(found);
     if (Object.keys(found).length) return;
@@ -38,7 +40,7 @@ function CategoryForm({ initial, onSaved, onCancel }) {
     const payload = {
       name: values.name.trim(),
       description: values.description.trim(),
-      image: values.image.trim(),
+      image,
       isVisible: values.isVisible,
       sortOrder: Number(values.sortOrder),
     };
@@ -67,8 +69,20 @@ function CategoryForm({ initial, onSaved, onCancel }) {
           <textarea {...props} rows={3} value={values.description} onChange={(e) => set('description', e.target.value)} maxLength={500} />
         )}
       </FormField>
-      <FormField label="Image URL" error={errors.image} hint="Shown on the homepage category cards.">
-        {(props) => <input {...props} value={values.image} onChange={(e) => set('image', e.target.value)} placeholder="https://…" />}
+      <FormField label="Image URL" error={errors.image} hint="Shown on the homepage category cards. Google Drive links convert automatically.">
+        {(props) => (
+          <input
+            {...props}
+            value={values.image}
+            onChange={(e) => set('image', e.target.value)}
+            onPaste={(e) => onImageUrlPaste(e, (v) => set('image', v))}
+            onBlur={() => {
+              const next = normalizeImageUrl(values.image);
+              if (next !== values.image) set('image', next);
+            }}
+            placeholder="https://…"
+          />
+        )}
       </FormField>
       {isUrl(values.image) && (
         <img src={sizedImage(values.image, 300)} alt="Category preview" className="h-32 w-28 rounded-sm object-cover" />

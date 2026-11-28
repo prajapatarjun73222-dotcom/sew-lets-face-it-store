@@ -1,4 +1,5 @@
 import { body, param, query } from 'express-validator';
+import { normalizeImageUrl } from '../utils/imageUrl.js';
 
 const urlOptions = { protocols: ['http', 'https'], require_protocol: true };
 
@@ -17,7 +18,12 @@ function productRules({ partial }) {
       .customSanitizer((value) => (value === null ? null : Number(value))),
     field('category').isMongoId().withMessage('Please choose a valid category'),
     body('images').optional().isArray({ max: 10 }).withMessage('Up to 10 images are allowed'),
-    body('images.*').isString().trim().isURL(urlOptions).withMessage('Each image must be a valid http(s) URL'),
+    body('images.*')
+      .isString()
+      .trim()
+      .customSanitizer(normalizeImageUrl)
+      .isURL(urlOptions)
+      .withMessage('Each image must be a valid http(s) URL'),
     body('variants').optional().isArray({ max: 20 }).withMessage('Up to 20 variants are allowed'),
     body('variants.*.name').isString().trim().isLength({ min: 1, max: 60 }).withMessage('Variant names must be 1-60 characters'),
     body('variants.*.type').optional().isIn(['fabric', 'colour']).withMessage('Variant type must be fabric or colour'),

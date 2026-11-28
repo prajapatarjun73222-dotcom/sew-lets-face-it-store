@@ -1,6 +1,7 @@
 import Category from '../models/Category.js';
 import Product from '../models/Product.js';
 import { ApiError } from '../utils/ApiError.js';
+import { normalizeImageUrl } from '../utils/imageUrl.js';
 import { slugify } from '../utils/slugify.js';
 
 const EDITABLE_FIELDS = ['name', 'description', 'image', 'isVisible', 'sortOrder'];
@@ -30,6 +31,7 @@ export async function listAdminCategories(_req, res) {
 
 export async function createCategory(req, res) {
   const data = pick(req.body);
+  if (typeof data.image === 'string') data.image = normalizeImageUrl(data.image);
   data.slug = slugify(req.body.slug || data.name);
   if (!data.slug) throw ApiError.badRequest('Please provide a valid name', { name: 'Please provide a valid name' });
   const category = await Category.create(data);
@@ -41,6 +43,7 @@ export async function updateCategory(req, res) {
   if (!category) throw ApiError.notFound('Category not found');
 
   const data = pick(req.body);
+  if (typeof data.image === 'string') data.image = normalizeImageUrl(data.image);
   if (req.body.slug !== undefined) {
     const slug = slugify(req.body.slug || data.name || category.name);
     if (slug) data.slug = slug;

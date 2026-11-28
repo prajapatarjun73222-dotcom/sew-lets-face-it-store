@@ -7,6 +7,7 @@ import { getEffectiveStripeConfig, testStripeConnection } from '../config/stripe
 import { ensureUpcomingSessions } from '../services/classService.js';
 import { getEffectiveEmailConfig, sendTestEmail } from '../services/emailService.js';
 import { ApiError } from '../utils/ApiError.js';
+import { normalizeImageList, normalizeImageUrl } from '../utils/imageUrl.js';
 
 const FIELDS = ['brandName', 'brandDescription', 'contactEmail', 'announcement', 'contactPhone'];
 const SOCIAL_FIELDS = ['instagram', 'facebook', 'etsy', 'website'];
@@ -95,10 +96,12 @@ export async function updateSettings(req, res) {
   }
   if (req.body.images && typeof req.body.images === 'object') {
     for (const field of IMAGE_FIELDS) {
-      if (req.body.images[field] !== undefined) settings.images[field] = req.body.images[field];
+      if (req.body.images[field] !== undefined) settings.images[field] = normalizeImageUrl(req.body.images[field]);
     }
     for (const field of IMAGE_LIST_FIELDS) {
-      if (Array.isArray(req.body.images[field])) settings.images[field] = req.body.images[field].filter(Boolean);
+      if (Array.isArray(req.body.images[field])) {
+        settings.images[field] = normalizeImageList(req.body.images[field]).filter(Boolean);
+      }
     }
   }
   if (req.body.orders && typeof req.body.orders === 'object') {
@@ -129,7 +132,9 @@ export async function updateSettings(req, res) {
   const classesChanged = req.body.classes && typeof req.body.classes === 'object';
   if (classesChanged) {
     for (const field of CLASS_FIELDS) {
-      if (req.body.classes[field] !== undefined) settings.classes[field] = req.body.classes[field];
+      if (req.body.classes[field] !== undefined) {
+        settings.classes[field] = field === 'image' ? normalizeImageUrl(req.body.classes[field]) : req.body.classes[field];
+      }
     }
     if (Array.isArray(req.body.classes.schedule)) {
       const seen = new Set();

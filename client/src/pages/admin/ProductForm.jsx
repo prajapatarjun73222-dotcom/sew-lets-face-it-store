@@ -9,7 +9,7 @@ import FormField from '../../components/ui/FormField';
 import Button from '../../components/ui/Button';
 import Alert from '../../components/ui/Alert';
 import { PageLoader } from '../../components/ui/Spinner';
-import { sizedImage } from '../../utils/format';
+import { isHttpUrl, normalizeImageUrl, onImageUrlPaste, sizedImage } from '../../utils/format';
 
 const EMPTY = {
   name: '',
@@ -26,7 +26,7 @@ const EMPTY = {
   isCustomisable: false,
 };
 
-const isUrl = (value) => /^https?:\/\/\S+$/i.test(value.trim());
+const isUrl = isHttpUrl;
 
 function validate(v) {
   const e = {};
@@ -91,7 +91,10 @@ export default function ProductForm() {
 
   const submit = async (event) => {
     event.preventDefault();
-    const found = validate(values);
+    const normalizedImages = values.images.map((u) => normalizeImageUrl(u));
+    const nextValues = { ...values, images: normalizedImages };
+    setValues(nextValues);
+    const found = validate(nextValues);
     setErrors(found);
     setFormError('');
     if (Object.keys(found).length) {
@@ -99,17 +102,17 @@ export default function ProductForm() {
       return;
     }
     const payload = {
-      name: values.name.trim(),
-      description: values.description.trim(),
-      price: Number(values.price),
-      salePrice: values.salePrice === '' ? null : Number(values.salePrice),
-      category: values.category,
-      images: values.images.map((u) => u.trim()).filter(Boolean),
-      variants: values.variants.map((v) => ({ name: v.name.trim(), type: v.type })),
-      stock: Number(values.stock),
-      isFeatured: values.isFeatured,
-      isPublished: values.isPublished,
-      isCustomisable: values.isCustomisable,
+      name: nextValues.name.trim(),
+      description: nextValues.description.trim(),
+      price: Number(nextValues.price),
+      salePrice: nextValues.salePrice === '' ? null : Number(nextValues.salePrice),
+      category: nextValues.category,
+      images: normalizedImages.filter(Boolean),
+      variants: nextValues.variants.map((v) => ({ name: v.name.trim(), type: v.type })),
+      stock: Number(nextValues.stock),
+      isFeatured: nextValues.isFeatured,
+      isPublished: nextValues.isPublished,
+      isCustomisable: nextValues.isCustomisable,
     };
     if (!isNew && values.slug !== data?.product?.slug) payload.slug = values.slug;
 
@@ -180,7 +183,9 @@ export default function ProductForm() {
           <Card className="space-y-4 p-6">
             <div>
               <h2 className="text-2xl">Images</h2>
-              <p className="mt-1 text-xs text-muted">Paste image URLs (https://…). The first image is used on product cards.</p>
+              <p className="mt-1 text-xs text-muted">
+                Paste image URLs (https://…). Google Drive links convert automatically. The first image is used on product cards.
+              </p>
             </div>
             {errors.images && <p className="text-xs text-red-700">{errors.images}</p>}
             <ul className="space-y-3">
@@ -196,6 +201,11 @@ export default function ProductForm() {
                   <input
                     value={url}
                     onChange={(e) => setImage(i, e.target.value)}
+                    onPaste={(e) => onImageUrlPaste(e, (v) => setImage(i, v))}
+                    onBlur={() => {
+                      const next = normalizeImageUrl(url);
+                      if (next !== url) setImage(i, next);
+                    }}
                     placeholder="https://…"
                     className="input flex-1"
                     aria-label={`Image URL ${i + 1}`}

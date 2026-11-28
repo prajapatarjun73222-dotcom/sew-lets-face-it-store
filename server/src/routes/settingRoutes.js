@@ -3,6 +3,7 @@ import { body } from 'express-validator';
 import { getSettings, updateSettings, sendTestEmailController, testStripeController, clearTestRecordsController } from '../controllers/settingController.js';
 import { adminOnly, optionalAuth } from '../middleware/auth.js';
 import { withValidation } from '../middleware/validate.js';
+import { normalizeImageUrl } from '../utils/imageUrl.js';
 
 const router = Router();
 
@@ -11,6 +12,15 @@ const optionalUrl = (field) =>
     .optional({ values: 'falsy' })
     .isString()
     .trim()
+    .isURL({ protocols: ['http', 'https'], require_protocol: true })
+    .withMessage('Must be a valid http(s) URL');
+
+const optionalImageUrl = (field) =>
+  body(field)
+    .optional({ values: 'falsy' })
+    .isString()
+    .trim()
+    .customSanitizer(normalizeImageUrl)
     .isURL({ protocols: ['http', 'https'], require_protocol: true })
     .withMessage('Must be a valid http(s) URL');
 
@@ -29,13 +39,13 @@ router.put(
     optionalUrl('social.etsy'),
     optionalUrl('social.website'),
     body('images').optional().isObject(),
-    optionalUrl('images.story'),
-    optionalUrl('images.custom'),
-    optionalUrl('images.banner'),
+    optionalImageUrl('images.story'),
+    optionalImageUrl('images.custom'),
+    optionalImageUrl('images.banner'),
     body('images.hero').optional().isArray({ max: 5 }).withMessage('Up to 5 hero images are allowed'),
-    optionalUrl('images.hero.*'),
+    optionalImageUrl('images.hero.*'),
     body('images.instagram').optional().isArray({ max: 12 }).withMessage('Up to 12 gallery images are allowed'),
-    optionalUrl('images.instagram.*'),
+    optionalImageUrl('images.instagram.*'),
     body('orders').optional().isObject(),
     body('orders.enabled').optional().isBoolean().withMessage('Must be true or false').toBoolean(),
     body('orders.shippingFlatRate')
@@ -113,7 +123,7 @@ router.put(
       .matches(/^([01]\d|2[0-3]):[0-5]\d$/)
       .withMessage('Use a time such as 18:00'),
     body('classes.venue').optional().isString().trim().isLength({ max: 200 }).withMessage('Venue is too long'),
-    optionalUrl('classes.image'),
+    optionalImageUrl('classes.image'),
   ]),
   updateSettings
 );

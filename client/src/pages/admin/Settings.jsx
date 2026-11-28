@@ -20,9 +20,9 @@ import FormField from '../../components/ui/FormField';
 import Button from '../../components/ui/Button';
 import Alert from '../../components/ui/Alert';
 import { PageLoader } from '../../components/ui/Spinner';
-import { isEmail, sizedImage } from '../../utils/format';
+import { isEmail, isHttpUrl, normalizeImageUrl, onImageUrlPaste, sizedImage } from '../../utils/format';
 
-const isUrl = (v) => /^https?:\/\/\S+$/i.test(String(v).trim());
+const isUrl = isHttpUrl;
 
 function ImageInput({ label, value, onChange, error, hint }) {
   return (
@@ -31,13 +31,26 @@ function ImageInput({ label, value, onChange, error, hint }) {
         {isUrl(value) ? <img src={sizedImage(value, 120)} alt="" className="size-full object-cover" /> : <ImageOff className="size-4 text-muted" />}
       </div>
       <FormField label={label} error={error} hint={hint} className="flex-1">
-        {(props) => <input {...props} value={value} onChange={(e) => onChange(e.target.value)} placeholder="https://…" />}
+        {(props) => (
+          <input
+            {...props}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            onPaste={(e) => onImageUrlPaste(e, onChange)}
+            onBlur={() => {
+              const next = normalizeImageUrl(value);
+              if (next !== value) onChange(next);
+            }}
+            placeholder="https://…"
+          />
+        )}
       </FormField>
     </div>
   );
 }
 
 function ImageList({ label, hint, values, onChange, max, error }) {
+  const updateAt = (index, value) => onChange(values.map((u, idx) => (idx === index ? value : u)));
   return (
     <div>
       <p className="label">{label}</p>
@@ -51,7 +64,12 @@ function ImageList({ label, hint, values, onChange, max, error }) {
             </div>
             <input
               value={url}
-              onChange={(e) => onChange(values.map((u, idx) => (idx === i ? e.target.value : u)))}
+              onChange={(e) => updateAt(i, e.target.value)}
+              onPaste={(e) => onImageUrlPaste(e, (v) => updateAt(i, v))}
+              onBlur={() => {
+                const next = normalizeImageUrl(url);
+                if (next !== url) updateAt(i, next);
+              }}
               placeholder="https://…"
               className="input flex-1"
               aria-label={`${label} ${i + 1}`}
@@ -172,14 +190,24 @@ export default function Settings() {
       found.contactPhone = 'Please enter a valid phone number.';
     }
     if (values.announcement.length > 160) found.announcement = 'Keep the announcement to 160 characters.';
+    const normalizedImages = {
+      ...values.images,
+      story: normalizeImageUrl(values.images.story),
+      custom: normalizeImageUrl(values.images.custom),
+      banner: normalizeImageUrl(values.images.banner),
+      hero: values.images.hero.map((u) => normalizeImageUrl(u)),
+      instagram: values.images.instagram.map((u) => normalizeImageUrl(u)),
+    };
+    setValues((v) => ({ ...v, images: normalizedImages }));
+
     for (const key of ['instagram', 'facebook', 'etsy', 'website']) {
       if (values.social[key] && !isUrl(values.social[key])) found[`social.${key}`] = 'Must be a full URL starting with https://';
     }
     for (const key of ['story', 'custom', 'banner']) {
-      if (values.images[key] && !isUrl(values.images[key])) found[`images.${key}`] = 'Must be a full URL starting with https://';
+      if (normalizedImages[key] && !isUrl(normalizedImages[key])) found[`images.${key}`] = 'Must be a full URL starting with https://';
     }
-    if (values.images.hero.some((u) => u.trim() && !isUrl(u))) found['images.hero'] = 'Each hero image must be a full https:// URL.';
-    if (values.images.instagram.some((u) => u.trim() && !isUrl(u))) found['images.instagram'] = 'Each gallery image must be a full https:// URL.';
+    if (normalizedImages.hero.some((u) => u && !isUrl(u))) found['images.hero'] = 'Each hero image must be a full https:// URL.';
+    if (normalizedImages.instagram.some((u) => u && !isUrl(u))) found['images.instagram'] = 'Each gallery image must be a full https:// URL.';
     const flat = Number(values.orders.shippingFlatRate);
     const freeOver = Number(values.orders.freeShippingOver);
     if (values.orders.shippingFlatRate === '' || !Number.isFinite(flat) || flat < 0 || flat > 100) {
@@ -210,9 +238,9 @@ export default function Settings() {
         ...values,
         contactPhone: values.contactPhone.trim(),
         images: {
-          ...values.images,
-          hero: values.images.hero.map((u) => u.trim()).filter(Boolean),
-          instagram: values.images.instagram.map((u) => u.trim()).filter(Boolean),
+          ...normalizedImages,
+          hero: normalizedImages.hero.filter(Boolean),
+          instagram: normalizedImages.instagram.filter(Boolean),
         },
         orders: {
           enabled: values.orders.enabled,
@@ -502,7 +530,9 @@ export default function Settings() {
         <Card className="space-y-6 p-6 xl:col-span-2">
           <div>
             <h2 className="text-2xl">Homepage images</h2>
-            <p className="mt-1 text-xs text-muted">Replace the demo photography with your own image URLs at any time.</p>
+            <p className="mt-1 text-xs text-muted">
+              Replace the demo photography with your own image URLs at any time. Google Drive links convert automatically.
+            </p>
           </div>
           <ImageList
             label="Hero slideshow"

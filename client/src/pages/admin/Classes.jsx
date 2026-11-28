@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CalendarDays, ExternalLink, Mail, Plus, Trash2, Users } from 'lucide-react';
 import api, { getErrorMessage, getFieldErrors } from '../../api/client';
 import useApi from '../../hooks/useApi';
@@ -18,6 +18,9 @@ import {
   formatClassTimeRange,
   formatDateTime,
   formatPrice,
+  isHttpUrl,
+  normalizeImageUrl,
+  onImageUrlPaste,
 } from '../../utils/format';
 
 const BOOKING_LABELS = {
@@ -27,7 +30,7 @@ const BOOKING_LABELS = {
   refunded: ['Refunded', 'neutral'],
 };
 
-const isUrl = (v) => /^https?:\/\/\S+$/i.test(String(v).trim());
+const isUrl = isHttpUrl;
 
 function stripeLink(booking) {
   if (!booking.stripePaymentIntentId) return '';
@@ -77,7 +80,9 @@ function ClassSettings({ settings, stripeConfigured, onSaved }) {
     const capacity = num('capacity', 1, 50, 'Enter between 1 and 50 places.', true);
     const weeksAhead = num('weeksAhead', 1, 26, 'Enter between 1 and 26 weeks.', true);
     const durationMinutes = num('durationMinutes', 15, 600, 'Enter between 15 and 600 minutes.', true);
-    if (values.image && !isUrl(values.image)) found.image = 'Must be a full URL starting with https://';
+    const image = normalizeImageUrl(values.image);
+    if (image !== values.image) set('image', image);
+    if (image && !isUrl(image)) found.image = 'Must be a full URL starting with https://';
     if (values.schedule.some((s) => !/^([01]\d|2[0-3]):[0-5]\d$/.test(s.time))) found.schedule = 'Each class needs a start time.';
     setErrors(found);
     if (Object.keys(found).length) return;
@@ -95,7 +100,7 @@ function ClassSettings({ settings, stripeConfigured, onSaved }) {
           durationMinutes,
           schedule: values.schedule,
           venue: values.venue.trim(),
-          image: values.image.trim(),
+          image,
         },
       });
       onSaved(data.settings);
@@ -128,7 +133,11 @@ function ClassSettings({ settings, stripeConfigured, onSaved }) {
 
         {!stripeConfigured && (
           <Alert type="warning" title="Stripe is not connected">
-            Customers can see the dates but will be asked to call or email to book until Stripe keys are added to the server.
+            Customers can see the dates but will be asked to call or email to book until Stripe keys are added in{' '}
+            <Link to="/admin/settings" className="font-medium underline">
+              Settings
+            </Link>
+            .
           </Alert>
         )}
 
@@ -221,8 +230,20 @@ function ClassSettings({ settings, stripeConfigured, onSaved }) {
           <FormField label="Venue" error={errors.venue}>
             {(props) => <input {...props} value={values.venue} onChange={(e) => set('venue', e.target.value)} maxLength={200} />}
           </FormField>
-          <FormField label="Class image URL" error={errors.image}>
-            {(props) => <input {...props} value={values.image} onChange={(e) => set('image', e.target.value)} placeholder="https://…" />}
+          <FormField label="Class image URL" error={errors.image} hint="Google Drive links convert automatically.">
+            {(props) => (
+              <input
+                {...props}
+                value={values.image}
+                onChange={(e) => set('image', e.target.value)}
+                onPaste={(e) => onImageUrlPaste(e, (v) => set('image', v))}
+                onBlur={() => {
+                  const next = normalizeImageUrl(values.image);
+                  if (next !== values.image) set('image', next);
+                }}
+                placeholder="https://…"
+              />
+            )}
           </FormField>
         </div>
       </form>

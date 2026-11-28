@@ -71,18 +71,77 @@ export function formatSlotRange(time, durationMinutes) {
 
 export const isEmail = (value) => /^\S+@\S+\.\S+$/.test(String(value).trim());
 
-/** Resize Unsplash URLs for thumbnails; other URLs are returned unchanged. */
+export const isHttpUrl = (value) => /^https?:\/\/\S+$/i.test(String(value ?? '').trim());
+
+const DRIVE_ID_RE = /^[A-Za-z0-9_-]{10,}$/;
+const DRIVE_HOSTS = new Set(['drive.google.com', 'www.drive.google.com', 'drive.usercontent.google.com']);
+const DRIVE_PATH_RE = /^\/(?:a\/[^/]+\/)?(?:file\/(?:u\/\d+\/)?d|u\/\d+\/d|d)\/([A-Za-z0-9_-]{10,})(?:\/|$)/;
+const LH3_DRIVE_PATH_RE = /^\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]{10,})(?:=[^/]*)?(?:\/|$)/;
+
+/**
+ * Converts Google Drive share/view/open/uc/thumbnail URLs to the canonical
+ * `https://drive.google.com/thumbnail?id=<ID>&sz=w1000` format.
+ * Other URLs are trimmed and returned unchanged.
+ */
+export function normalizeImageUrl(value) {
+  if (typeof value !== 'string') return '';
+  const trimmed = value.trim();
+  if (!trimmed) return '';
+
+  let parsed;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return trimmed;
+  }
+
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return trimmed;
+
+  const host = parsed.hostname.toLowerCase();
+  let fileId = null;
+
+  if (host === 'lh3.googleusercontent.com') {
+    const match = parsed.pathname.match(LH3_DRIVE_PATH_RE);
+    if (match) fileId = match[1];
+  } else if (DRIVE_HOSTS.has(host) && !parsed.pathname.includes('/folders')) {
+    const pathMatch = parsed.pathname.match(DRIVE_PATH_RE);
+    if (pathMatch) {
+      fileId = pathMatch[1];
+    } else {
+      const idParam = parsed.searchParams.get('id')?.trim();
+      if (idParam && DRIVE_ID_RE.test(idParam)) fileId = idParam;
+    }
+  }
+
+  return fileId ? `https://drive.google.com/thumbnail?id=${fileId}&sz=w1000` : trimmed;
+}
+
+/** Handles full-field paste of image URLs so Drive links convert immediately in admin inputs. */
+export function onImageUrlPaste(event, onUpdate) {
+  const input = event.currentTarget;
+  if (input.selectionStart !== 0 || input.selectionEnd !== input.value.length) return;
+  const pasted = event.clipboardData?.getData('text');
+  if (!pasted) return;
+  const normalized = normalizeImageUrl(pasted);
+  if (normalized !== pasted) {
+    event.preventDefault();
+    onUpdate(normalized);
+  }
+}
+
+/** Resize Unsplash URLs for thumbnails and normalize Drive links; other URLs are returned unchanged. */
 export function sizedImage(url, width) {
   if (!url) return '';
-  if (!url.includes('images.unsplash.com')) return url;
+  const normalized = normalizeImageUrl(url);
+  if (!normalized.includes('images.unsplash.com')) return normalized;
   try {
-    const parsed = new URL(url);
+    const parsed = new URL(normalized);
     parsed.searchParams.set('w', String(width));
     parsed.searchParams.set('q', '80');
     parsed.searchParams.set('auto', 'format');
     parsed.searchParams.set('fit', 'crop');
     return parsed.toString();
   } catch {
-    return url;
+    return normalized;
   }
 }

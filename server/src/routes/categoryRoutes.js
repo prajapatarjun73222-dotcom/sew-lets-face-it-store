@@ -8,6 +8,7 @@ import {
 } from '../controllers/categoryController.js';
 import { adminOnly } from '../middleware/auth.js';
 import { withValidation } from '../middleware/validate.js';
+import { normalizeImageUrl } from '../utils/imageUrl.js';
 
 const router = Router();
 
@@ -21,6 +22,7 @@ const categoryRules = (partial) => {
       .optional({ values: 'falsy' })
       .isString()
       .trim()
+      .customSanitizer(normalizeImageUrl)
       .isURL({ protocols: ['http', 'https'], require_protocol: true })
       .withMessage('Image must be a valid http(s) URL'),
     body('isVisible').optional().isBoolean().toBoolean(),
