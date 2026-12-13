@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { Mail, ShoppingBag } from 'lucide-react';
 import { Instagram, Facebook } from '../ui/SocialIcons';
 import Logo from '../ui/Logo';
+import MailtoLink from '../ui/MailtoLink';
 import { shopLinks } from './navigation';
 import { useSettings } from '../../context/SettingsContext';
 
@@ -139,9 +140,14 @@ export default function Footer() {
           )}
           {settings.contactEmail && (
             <li>
-              <a href={`mailto:${settings.contactEmail}`} className="inline-flex items-center gap-1.5 break-all hover:text-terracotta">
-                <Mail className="size-3.5 shrink-0" aria-hidden /> {settings.contactEmail}
-              </a>
+              <MailtoLink
+                email={settings.contactEmail}
+                aria-label={`Email ${settings.contactEmail}`}
+                className="inline-flex items-center gap-1.5 break-all hover:text-terracotta"
+              >
+                <Mail className="pointer-events-none size-3.5 shrink-0" aria-hidden />
+                <span className="break-all">{settings.contactEmail}</span>
+              </MailtoLink>
             </li>
           )}
         </Column>

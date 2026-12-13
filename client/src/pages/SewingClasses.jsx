@@ -12,6 +12,7 @@ import Button from '../components/ui/Button';
 import Alert from '../components/ui/Alert';
 import { PageLoader } from '../components/ui/Spinner';
 import { Facebook, Instagram } from '../components/ui/SocialIcons';
+import MailtoLink from '../components/ui/MailtoLink';
 import {
   WEEKDAY_NAMES,
   formatClassLongDate,
@@ -242,9 +243,14 @@ export default function SewingClasses() {
               )}
               {email && (
                 <li>
-                  <a href={`mailto:${email}`} className="inline-flex items-center gap-2.5 text-charcoal hover:text-terracotta">
-                    <Mail className="size-4 text-terracotta" aria-hidden /> {email}
-                  </a>
+                  <MailtoLink
+                    email={email}
+                    aria-label={`Email ${email}`}
+                    className="inline-flex items-center gap-2.5 text-charcoal hover:text-terracotta"
+                  >
+                    <Mail className="pointer-events-none size-4 text-terracotta" aria-hidden />
+                    <span className="break-all">{email}</span>
+                  </MailtoLink>
                 </li>
               )}
               {!phone && !email && (

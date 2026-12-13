@@ -9,6 +9,7 @@ import Button from '../components/ui/Button';
 import { PageLoader } from '../components/ui/Spinner';
 import { formatClassLongDate, formatClassTimeRange, formatPrice } from '../utils/format';
 import { writeJSON } from '../utils/storage';
+import MailtoLink from '../components/ui/MailtoLink';
 
 const POLL_MS = 2500;
 const MAX_POLLS = 24;
@@ -135,7 +136,11 @@ export default function ClassBooked() {
           ) : null}
           {settings.contactEmail ? (
             <>
-              email <a href={`mailto:${settings.contactEmail}`} className="text-terracotta hover:underline">{settings.contactEmail}</a>.
+              email{' '}
+              <MailtoLink email={settings.contactEmail} className="text-terracotta hover:underline">
+                {settings.contactEmail}
+              </MailtoLink>
+              .
             </>
           ) : (
             <>

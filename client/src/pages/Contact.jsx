@@ -4,6 +4,7 @@ import EnquiryForm from '../components/forms/EnquiryForm';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { useSettings } from '../context/SettingsContext';
 import { Instagram, Facebook, WhatsApp } from '../components/ui/SocialIcons';
+import MailtoLink from '../components/ui/MailtoLink';
 import { whatsappGeneralUrl } from '../utils/whatsapp';
 
 export default function Contact() {
@@ -35,9 +36,14 @@ export default function Contact() {
             <ul className="mt-4 space-y-3 text-sm">
               {settings.contactEmail && (
                 <li>
-                  <a href={`mailto:${settings.contactEmail}`} className="inline-flex items-center gap-2.5 text-charcoal hover:text-terracotta">
-                    <Mail className="size-4 text-terracotta" aria-hidden /> {settings.contactEmail}
-                  </a>
+                  <MailtoLink
+                    email={settings.contactEmail}
+                    aria-label={`Email ${settings.contactEmail}`}
+                    className="inline-flex items-center gap-2.5 text-charcoal hover:text-terracotta"
+                  >
+                    <Mail className="pointer-events-none size-4 text-terracotta" aria-hidden />
+                    <span className="break-all">{settings.contactEmail}</span>
+                  </MailtoLink>
                 </li>
               )}
               {settings.contactPhone && (
