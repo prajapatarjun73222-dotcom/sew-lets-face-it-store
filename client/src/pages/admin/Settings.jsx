@@ -558,7 +558,7 @@ export default function Settings() {
         </Card>
 
         {/* Clear Test Records */}
-        <Card className="space-y-4 border border-red-200 bg-red-50/20 p-6 xl:col-span-2">
+        {/* <Card className="space-y-4 border border-red-200 bg-red-50/20 p-6 xl:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
@@ -584,7 +584,7 @@ export default function Settings() {
               {clearMessage.text}
             </Alert>
           )}
-        </Card>
+        </Card> */}
       </div>
     </form>
   );
