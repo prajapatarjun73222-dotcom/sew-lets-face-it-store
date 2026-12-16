@@ -53,3 +53,10 @@ export const promoLimiter = rateLimit({
   limit: 40,
   message: { message: 'Too many promo code attempts. Please try again shortly.' },
 });
+
+export const analyticsLimiter = rateLimit({
+  ...base,
+  windowMs: 60 * 1000,
+  limit: 60,
+  message: { message: 'Too many analytics requests.' },
+});

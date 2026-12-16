@@ -4,6 +4,7 @@ import AnnouncementBar from './AnnouncementBar';
 import Header from './Header';
 import Footer from './Footer';
 import WhatsAppFloat from '../ui/WhatsAppFloat';
+import PageViewTracker from '../analytics/PageViewTracker';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -23,6 +24,7 @@ export default function Layout() {
         Skip to content
       </a>
       <ScrollToTop />
+      <PageViewTracker />
       <AnnouncementBar />
       <Header />
       <main id="main" className="flex-1">

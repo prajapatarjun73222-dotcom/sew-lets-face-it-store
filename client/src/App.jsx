@@ -33,6 +33,7 @@ const AdminEmails = lazy(() => import('./pages/admin/EmailSettings'));
 const AdminOrders = lazy(() => import('./pages/admin/Orders'));
 const AdminClasses = lazy(() => import('./pages/admin/Classes'));
 const AdminPromoCodes = lazy(() => import('./pages/admin/PromoCodes'));
+const AdminAnalytics = lazy(() => import('./pages/admin/Analytics'));
 
 export default function App() {
   return (
@@ -70,6 +71,7 @@ export default function App() {
         }
       >
         <Route index element={<Dashboard />} />
+        <Route path="analytics" element={<AdminAnalytics />} />
         <Route path="orders" element={<AdminOrders />} />
         <Route path="classes" element={<AdminClasses />} />
         <Route path="products" element={<AdminProducts />} />

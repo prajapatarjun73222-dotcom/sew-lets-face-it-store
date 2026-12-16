@@ -38,12 +38,15 @@ import {
   updatePromoCodeRules,
   promoCodeIdRule,
 } from '../validators/promoCodeValidators.js';
+import { getAnalytics } from '../controllers/analyticsController.js';
 
 const router = Router();
 
 router.use(adminOnly);
 
 const PAID_STATUSES = ['paid', 'processing', 'shipped', 'delivered'];
+
+router.get('/analytics', getAnalytics);
 
 router.get('/stats', async (_req, res) => {
   const [
