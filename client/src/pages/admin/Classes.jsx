@@ -453,12 +453,14 @@ function BookingRow({ booking, onUpdated }) {
   );
 }
 
-function SessionDetail({ sessionId, onSessionChanged, onBack }) {
+function SessionDetail({ sessionId, onSessionChanged, onDeleted, onBack }) {
   const { notify } = useToast();
   const { data, loading, error, setData, reload } = useApi(`/admin/classes/sessions/${sessionId}/bookings`);
   const [capacity, setCapacity] = useState('');
   const [note, setNote] = useState('');
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const session = data?.session;
@@ -500,6 +502,21 @@ function SessionDetail({ sessionId, onSessionChanged, onBack }) {
       notify(getErrorMessage(err), 'error');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const deleteDate = async () => {
+    setDeleting(true);
+    try {
+      await api.delete(`/admin/classes/sessions/${session._id}`);
+      notify('Class date deleted.');
+      setConfirmDelete(false);
+      onDeleted();
+    } catch (err) {
+      notify(getErrorMessage(err), 'error');
+      setConfirmDelete(false);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -585,6 +602,12 @@ function SessionDetail({ sessionId, onSessionChanged, onBack }) {
           ))}
       </div> */}
 
+      <div className="mt-5 flex flex-wrap gap-2">
+        <Button size="sm" variant="danger" onClick={() => setConfirmDelete(true)}>
+          <Trash2 className="size-4" aria-hidden /> Delete this class
+        </Button>
+      </div>
+
       <div className="mt-6 border-t border-beige pt-4">
         <h3 className="text-xl">Attendees</h3>
         {bookings.length === 0 ? (
@@ -597,6 +620,32 @@ function SessionDetail({ sessionId, onSessionChanged, onBack }) {
           </ul>
         )}
       </div>
+
+      <ConfirmDialog
+        open={confirmDelete}
+        title="Delete this class?"
+        confirmLabel="Delete class"
+        cancelLabel="Keep class"
+        onCancel={() => setConfirmDelete(false)}
+        onConfirm={deleteDate}
+        loading={deleting}
+      >
+        <p>
+          {formatClassLongDate(session.startsAt)}, {formatClassTimeRange(session.startsAt, session.durationMinutes)} will be
+          permanently removed and customers will no longer see it.
+        </p>
+        {session.source === 'schedule' && (
+          <p className="mt-3 text-amber-900">
+            This date comes from the weekly timetable, so it will come back unless you also remove that time from the
+            timetable in Class settings.
+          </p>
+        )}
+        {(paid.length > 0 || session.placesTaken > 0) && (
+          <p className="mt-3 font-medium text-red-800">
+            This date has bookings, so it can't be deleted until those bookings are cancelled or refunded.
+          </p>
+        )}
+      </ConfirmDialog>
 
       <ConfirmDialog
         open={confirmCancel}
@@ -735,7 +784,16 @@ export default function Classes() {
 
         <div>
           {selectedId ? (
-            <SessionDetail key={selectedId} sessionId={selectedId} onSessionChanged={onSessionChanged} onBack={() => setParam({ id: '' })} />
+            <SessionDetail
+              key={selectedId}
+              sessionId={selectedId}
+              onSessionChanged={onSessionChanged}
+              onDeleted={() => {
+                setParam({ id: '' });
+                reload();
+              }}
+              onBack={() => setParam({ id: '' })}
+            />
           ) : (
             <Card className="hidden h-full min-h-60 items-center justify-center p-10 text-center text-sm text-muted lg:flex">
               Select a date to see who's booked.

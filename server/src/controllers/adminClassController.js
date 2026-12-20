@@ -107,6 +107,29 @@ export async function createSession(req, res) {
   }
 }
 
+/**
+ * Permanently removes a class date. Refused while the date has any live or paid booking so
+ * customer payments are never orphaned; abandoned (never paid) checkouts are cleaned up.
+ */
+export async function deleteSession(req, res) {
+  const session = await ClassSession.findById(req.params.id);
+  if (!session) throw ApiError.notFound('Class date not found');
+
+  const blocking = await ClassBooking.countDocuments({
+    session: session._id,
+    $or: [{ paidAt: { $ne: null } }, { status: { $in: ['paid', 'pending_payment', 'refunded'] } }],
+  });
+  if (blocking > 0 || session.placesTaken > 0) {
+    throw ApiError.conflict(
+      'This date has bookings, so it cannot be deleted. Cancel or refund the bookings first, or cancel the date instead.'
+    );
+  }
+
+  await ClassBooking.deleteMany({ session: session._id, paidAt: null });
+  await ClassSession.deleteOne({ _id: session._id });
+  res.status(204).end();
+}
+
 export async function listSessionBookings(req, res) {
   const session = await ClassSession.findById(req.params.id);
   if (!session) throw ApiError.notFound('Class date not found');

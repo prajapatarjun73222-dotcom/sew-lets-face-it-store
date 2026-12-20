@@ -24,21 +24,26 @@ export default function ClassesBanner() {
           </div>
         )}
         <div className="flex flex-col justify-center px-7 py-12 sm:px-12 lg:px-16">
-          <p className="text-xs font-semibold tracking-[0.2em] text-cream/70 uppercase">Basic Sewing Class</p>
+          <p className="text-xs font-semibold tracking-[0.2em] text-cream/70 uppercase">Improvers Sewing Classes</p>
           <h2 id="classes-heading" className="mt-3 text-4xl leading-tight sm:text-[2.75rem]">
-            Learn sewing skills for life
+            Build on your sewing skills
           </h2>
           <p className="mt-4 max-w-md text-[15px] leading-relaxed text-cream/80">
-            Get to know your sewing machine - threading, bobbins, tension and your first stitches - in a friendly small
-            group.
+            Join Jacqueline for a friendly improvers sewing class. Bring your own project, sewing machine and thread, and
+            enjoy friendly guidance as you sew.
           </p>
           <ul className="mt-5 space-y-2 text-sm text-cream/85">
-            {classes.schedule.length > 0 && (
+            {classes.schedule.length > 0 ? (
               <li className="flex items-start gap-2">
                 <CalendarDays className="mt-0.5 size-4 shrink-0" aria-hidden />
                 {classes.schedule
                   .map((slot) => `${WEEKDAY_NAMES[slot.weekday]}s ${formatSlotRange(slot.time, classes.durationMinutes)}`)
                   .join(' · ')}
+              </li>
+            ) : (
+              <li className="flex items-start gap-2">
+                <CalendarDays className="mt-0.5 size-4 shrink-0" aria-hidden />
+                Monday 4 January 2027 · 3.30pm-5.30pm or 6pm-8pm
               </li>
             )}
             {classes.venue && (

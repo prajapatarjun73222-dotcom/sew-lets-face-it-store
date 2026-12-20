@@ -15,6 +15,7 @@ import {
   listSessions,
   createSession,
   updateSession,
+  deleteSession,
   listSessionBookings,
   updateBooking,
   classStats,
@@ -121,6 +122,7 @@ router.delete('/promo-codes/:id', withValidation(promoCodeIdRule), deletePromoCo
 router.get('/classes/sessions', withValidation(adminSessionListRules), listSessions);
 router.post('/classes/sessions', withValidation(adminSessionCreateRules), createSession);
 router.patch('/classes/sessions/:id', withValidation(adminSessionUpdateRules), updateSession);
+router.delete('/classes/sessions/:id', withValidation(classSessionIdRule), deleteSession);
 router.get(
   '/classes/sessions/:id/bookings',
   withValidation([...classSessionIdRule, ...adminBookingListRules]),

@@ -64,7 +64,7 @@ function Price({ classes }) {
 export default function SewingClasses() {
   useDocumentTitle(
     'Sewing Classes',
-    'Basic sewing classes in Leamington Spa - learn how your sewing machine works and build confidence with the essentials.'
+    'Improvers sewing classes in Leamington Spa - build on your sewing skills in a friendly small-group class with Sew Lets Face It.'
   );
   const [params, setParams] = useSearchParams();
   const { settings } = useSettings();
@@ -171,11 +171,11 @@ export default function SewingClasses() {
       <section className="border-b border-beige bg-cream-dark">
         <div className="container-page grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[1.2fr_1fr]">
           <div>
-            <p className="eyebrow mb-2">Basic Sewing Class</p>
-            <h1 className="text-5xl leading-tight text-charcoal">Learn sewing skills for life</h1>
+            <p className="eyebrow mb-2">Improvers Sewing Classes</p>
+            <h1 className="text-5xl leading-tight text-charcoal">Improvers sewing classes with Sew Lets Face It</h1>
             <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-muted">
-              Friendly two-hour classes in small groups at {venue || 'our venue in Leamington Spa'}. Choose a date below and
-              book your place online.
+              Ready to build on your sewing skills? Join Jacqueline at {venue || 'our venue in Leamington Spa'} for a friendly
+              improvers sewing class. Choose a date below and book your place online.
             </p>
             {classes && (
               <div className="mt-6 flex flex-wrap items-center gap-4">
@@ -208,22 +208,32 @@ export default function SewingClasses() {
 
       <div className="container-page grid gap-12 py-12 sm:py-16 lg:grid-cols-[1.5fr_1fr]">
         <div className="space-y-10">
-          <section aria-labelledby="getting-started">
-            <h2 id="getting-started" className="text-3xl text-charcoal">
-              Getting Started
+          <section aria-labelledby="next-classes">
+            <h2 id="next-classes" className="text-3xl text-charcoal">
+              Monday 4 January 2027
             </h2>
             <p className="mt-3 text-[15px] leading-relaxed text-charcoal/80">
-              We begin with the basics. Learn how your sewing machine works, how to thread it, load a bobbin, and adjust
-              tension. Practice stitching straight lines and learn useful stitches such as backstitch and zigzag.
+              Join Jacqueline at {venue || 'our venue in Leamington Spa'} on Monday 4 January for a friendly improvers
+              sewing class. Choose the time that suits you best:
+            </p>
+            <ul className="mt-3 list-disc space-y-1 pl-5 text-[15px] text-charcoal/80">
+              <li>Afternoon class: 3.30pm-5.30pm</li>
+              <li>Evening class: 6pm-8pm</li>
+            </ul>
+            <p className="mt-3 text-[15px] leading-relaxed text-charcoal/80">
+              These are two separate two-hour classes, so you only need to book the one you would like to attend.
             </p>
           </section>
-          <section aria-labelledby="fundamentals">
-            <h2 id="fundamentals" className="text-3xl text-charcoal">
-              Sewing Fundamentals
+          <section aria-labelledby="bring">
+            <h2 id="bring" className="text-3xl text-charcoal">
+              What to bring
             </h2>
             <p className="mt-3 text-[15px] leading-relaxed text-charcoal/80">
-              Build confidence with your machine while learning common sewing terminology and the essential tools every
-              sewer should know.
+              Bring your own project to work on, along with your sewing machine and thread, and enjoy friendly guidance as
+              you sew. Due to the success of the promotion, the price is staying at £25 per class for now.
+            </p>
+            <p className="mt-3 text-[15px] leading-relaxed text-charcoal/80">
+              Places are limited, so please book early to avoid disappointment.
             </p>
           </section>
           <section aria-labelledby="questions" className="rounded-sm bg-beige/60 p-6">
@@ -262,7 +272,7 @@ export default function SewingClasses() {
               )}
             </ul>
             <p className="mt-4 text-sm leading-relaxed text-muted">
-              You can also pop in to LOTT Bazaar and see Lorraine, or send a message on{' '}
+              You can also send a message on{' '}
               <a href={settings.social.facebook} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-terracotta hover:underline">
                 <Facebook className="size-3.5" /> Facebook
               </a>{' '}
@@ -288,6 +298,12 @@ export default function SewingClasses() {
                   schedule.map((slot) => (
                     <dd key={`${slot.weekday}-${slot.time}`} className="text-muted">
                       {WEEKDAY_NAMES[slot.weekday]}s, {formatSlotRange(slot.time, duration)}
+                    </dd>
+                  ))
+                ) : sessions.length ? (
+                  sessions.slice(0, 4).map((s) => (
+                    <dd key={s._id} className="text-muted">
+                      {formatClassLongDate(s.startsAt)}, {formatClassTimeRange(s.startsAt, s.durationMinutes)}
                     </dd>
                   ))
                 ) : (
